@@ -276,7 +276,7 @@ See [`docs/WEBHOOKS.md`](docs/WEBHOOKS.md) for payload shapes and full event doc
 
 ## The checkout widget's `/sign` endpoint
 
-BlockBuilders' hosted checkout widget runs in the customer's browser and needs signed gateway calls — but the secret key must **never** be shipped to the browser. The widget solves this by POSTing `{ body: "..." }` to a merchant-owned `/sign` endpoint and receiving `{ signature: "..." }` back.
+BlockBuilders' hosted checkout widget runs in the customer's browser and needs signed gateway calls — but the secret key must **never** be shipped to the browser. The widget solves this by POSTing `{ body: "...", msgId: "..." }` to a merchant-owned `/sign` endpoint and receiving `{ signature: "..." }` back.
 
 The SDK ships that endpoint as `SignController`. Wire it with one line:
 
@@ -293,12 +293,17 @@ Pass that URL to `PaymentWidget.init`:
     reference:   '{{ $paymentReference }}',
     token:       '{{ $accessToken }}',
     url:         '{{ route("qredit.sign") }}',
-    lang:        app()->getLocale(),
+    lang:        '{{ app()->getLocale() }}',
+    clientVersion: '{{ $clientVersion }}',   // required by widget 2.0.0
   });
 </script>
 ```
 
-The controller pulls the current tenant's secret via your `CredentialProvider`, signs the payload with `HmacSigner`, and returns the hex. The secret never leaves your server.
+The controller pulls the current tenant's secret via your `CredentialProvider`, signs `body` exactly as it arrived with `HmacSigner`, and returns the hex. The secret never leaves your server.
+
+`clientVersion` is the value Qredit issued to the merchant. `Qredit::widgetProps()` returns it with the other props, and the bundled `qredit::partials.widget` view passes it for you.
+
+**Allowed domains:** Qredit must add every domain that shows the widget to the merchant's Allowed Domains. On any other domain the payment methods load, but the card form stays blank and the browser console shows a `frame-ancestors` error from `cybersource.com`.
 
 ---
 

@@ -6,17 +6,20 @@
     so it can sit inside a bare WebView shell or a fully themed storefront page
     without fighting either one's styling.
 
-    Instead of styling anything, it dispatches two events on `document` that the
+    Instead of styling anything, it dispatches three events on `document` that the
     host page listens for to drive its own UI:
 
         qredit:widget-loaded   the iframe rendered — hide your loading state
         qredit:widget-error    the widget could not start — show your error state
                                (event.detail.reason: 'missing-reference' |
                                'no-token' | 'script-failed' | 'init-failed')
+        qredit:payment-failed  a payment was refused; the widget stays open for
+                               another try (event.detail: the widget's payload)
 
     Required:
         $reference        raw Qredit payment reference (NOT the #/pay/ token)
         $accessToken      merchant gateway access token, fetched server-side
+        $clientVersion    the store's registered client version (widget >= 2.0.0 needs it)
         $locale           'ar' | 'en'
         $signUrl          absolute URL of the merchant signing endpoint
         $widgetScriptUrl  live or UAT loader; it iframes its own gateway
@@ -79,6 +82,7 @@
                     ereference:  reference,
                     token:       token,
                     url:         signUrl,
+                    clientVersion: @json($clientVersion),
                     lang:        lang,
                     width:       @json($qreditWidth),
                     height:      @json($qreditHeight),
@@ -93,18 +97,17 @@
                         try { PaymentWidget.destroy(); } catch (_) {}
                         goTo(returnTo.cancel);
                     },
-                    onFail: function () {
-                        goTo(returnTo.failure);
+                    // The widget stays open so the customer can try again (guide 5.1).
+                    onFail: function (data) {
+                        emit('qredit:payment-failed', data);
                     },
                     onPending: function () {
                         goTo(returnTo.pending);
                     },
                     onError: function (data) {
-                        // A payload with a `status` is a payment outcome, not a
-                        // boot failure — route it like any other failed payment.
-                        if (data && data.status) {
-                            goTo(returnTo.failure);
-                        } else {
+                        // A payload with a `status` is a failed payment, which
+                        // onFail has already handled, not a boot failure.
+                        if (!data || !data.status) {
                             emit('qredit:widget-error', { reason: 'init-failed' });
                         }
                     }

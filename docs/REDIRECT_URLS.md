@@ -10,10 +10,10 @@ The BlockBuilders widget fires four callbacks. Map each to a URL up front:
 |-----------------|-----------------|-----------------------------------------|
 | `onSuccess`     | `successUrl`    | Payment authorized + captured           |
 | `onCancel`      | `cancelUrl`     | Customer cancelled inside the iframe    |
-| `onFail`        | `failureUrl`    | Payment attempted and declined          |
+| `onFail`        | `failureUrl`    | Declined. The bundled widget view stays open for a retry and does not use this URL |
 | `onPending`     | `pendingUrl`    | Awaiting async bank settlement          |
 
-Each is optional individually, but the WebView host page expects a URL for every callback path you intend to support — when a callback fires and the corresponding URL is null, the WebView falls back to the package's default web routes (`/qredit/success?reference=…`, `/qredit/cancel?…`, `/qredit/failure?…`).
+Each is optional individually, but the WebView host page expects a URL for every callback path that navigates (all but `onFail`) — when a callback fires and the corresponding URL is null, the WebView falls back to the package's default web routes (`/qredit/success?reference=…`, `/qredit/cancel?…`, `/qredit/pending?…`).
 
 ## Facade methods
 

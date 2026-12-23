@@ -29,6 +29,10 @@ The gateway gates on two request headers before it'll even look at the signature
 
 Get the headers wrong and you'll see `1012 Bad Signature` regardless of what you hash.
 
+## The checkout widget and native SDKs
+
+The browser widget and the native SDKs never hold the secret. They POST `{ "body": "...", "msgId": "..." }` to `/qredit/sign`, where `body` is already sorted and joined. `SignController` signs `body` as it arrived, with `msgId` in the key, and returns `{ "signature": "..." }`. Widget 1.x sends no `msgId` field, so the controller then reads it from inside `body`.
+
 ## Step-by-step
 
 ### Step 1 — concatenate secret and msgId
@@ -140,6 +144,7 @@ If your PHP output matches the SDK's but UAT still rejects, the problem isn't si
 | `1004 Bad Signature` | Header accepted, hash mismatched | Wrong secret, wrong signature case, or the apiKey's user isn't provisioned on this host. |
 | `1005 Bad Signature` | Authorization missing / wrong scheme | `HmacSHA512_O` prefix missing or header dropped by middleware. |
 | `1012 Bad Signature` | Hash rejected upstream of the main verify step | Usually `Client-Type` / `Client-Version` header mismatch. Check they're `TP` / `ccc…` respectively. |
+| `1012` / `1013` from the checkout (guide V1.5) | `1012`: the client version is not registered for this account. `1013`: it was not sent | Set `client_version` to the exact value Qredit registered, on the matching environment |
 | `1705 User Not Found` | apiKey doesn't exist on this host's user table | Credentials not provisioned here (useful diagnostic: try the VPN host). |
 | `1904 Operation not allowed` | **Signature accepted.** apiKey recognized, but not permitted to call this endpoint. | Ask Qredit to grant the required role to this apiKey. |
 

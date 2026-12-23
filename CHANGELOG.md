@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Checkout widget 2.0.0 (merchant guide V1.5).** The widget partial passes the
+  merchant's `clientVersion` to `PaymentWidget.init`, which widget 2.0.0
+  requires. `Qredit::widgetProps()` returns it as `clientVersion`.
+- **`qredit:payment-failed` window event**, fired by the widget partial when an
+  attempt is declined.
+
+### Changed
+
+- **A declined payment keeps the widget open** so the customer can try again,
+  as guide V1.5 asks. The partial no longer goes to `returnUrls.failure`; listen
+  for `qredit:payment-failed` to react to a declined attempt.
+- **`SignController` uses the `msgId` sent beside `body`** and signs `body`
+  exactly as it arrived. Widget 1.x, which sends the `msgId` only inside
+  `body`, still works. A request with no `msgId` anywhere gets a 400.
+- **`client_version` is checked before any request is sent**: 1 to 32
+  characters, letters, digits and `. _ + -` only. Anything else throws
+  `QreditException`.
+
 ### Security
 
 - **`transactionStatus` decides the webhook event.** A payload's own `event`
