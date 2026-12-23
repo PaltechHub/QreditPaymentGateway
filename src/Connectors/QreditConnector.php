@@ -96,6 +96,11 @@ class QreditConnector extends Connector
             throw new QreditException('Qredit client_version is required. Pass it via Qredit::make([..., "client_version" => "..."]) per tenant, or set QREDIT_CLIENT_VERSION in .env for single-tenant deployments.');
         }
 
+        // The checkout clients refuse any other shape (guide V1.5, section 5).
+        if (preg_match('/^[A-Za-z0-9._+-]{1,32}$/D', $clientVersion) !== 1) {
+            throw new QreditException('Qredit client_version may only contain letters, digits and . _ + - and be at most 32 characters long. Use the exact value Qredit registered for this account.');
+        }
+
         $this->clientVersion = $clientVersion;
     }
 

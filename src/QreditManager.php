@@ -93,7 +93,10 @@ class QreditManager
      * The loader follows the store's own `sandbox` flag: each build iframes the
      * gateway that matches it, so the script is the only Qredit URL sent.
      *
-     * @return array{reference: string, accessToken: string, locale: string, signUrl: string, widgetScriptUrl: string}
+     * `clientVersion` is the store's own registered version: widget 2.0.0
+     * refuses to open without it, 1.x ignores it.
+     *
+     * @return array{reference: string, accessToken: string, clientVersion: string, locale: string, signUrl: string, widgetScriptUrl: string}
      */
     public function widgetProps(string $reference, string $locale = 'en', ?string $tenantId = null): array
     {
@@ -108,28 +111,21 @@ class QreditManager
             ]);
         }
 
+        // A store whose credentials cannot be read gets the UAT loader, like the client's default.
+        try {
+            $credentials = $this->credentials->credentialsFor($tenantId);
+        } catch (\Throwable) {
+            $credentials = null;
+        }
+
         return [
             'reference' => $reference,
             'accessToken' => $accessToken,
+            'clientVersion' => $credentials?->clientVersion ?? '',
             'locale' => strtolower($locale) === 'ar' ? 'ar' : 'en',
             'signUrl' => route('qredit.sign'),
-            'widgetScriptUrl' => $this->widgetScriptUrl($tenantId),
+            'widgetScriptUrl' => (string) config(($credentials?->sandbox ?? true) ? 'qredit.widget.sandbox_script_url' : 'qredit.widget.script_url'),
         ];
-    }
-
-    /**
-     * The live or UAT loader, by the store's own `sandbox` flag. A store whose
-     * credentials cannot be read gets the UAT one, like the client's default.
-     */
-    protected function widgetScriptUrl(?string $tenantId): string
-    {
-        try {
-            $sandbox = $this->credentials->credentialsFor($tenantId)->sandbox;
-        } catch (\Throwable) {
-            $sandbox = true;
-        }
-
-        return (string) config($sandbox ? 'qredit.widget.sandbox_script_url' : 'qredit.widget.script_url');
     }
 
     public function credentials(): CredentialProvider

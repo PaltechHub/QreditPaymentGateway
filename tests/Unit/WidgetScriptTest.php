@@ -87,6 +87,7 @@ it('never sends serverUrl, so the loader picks its own gateway', function () {
     $html = view('qredit::partials.widget', [
         'reference' => 'PAY-1',
         'accessToken' => 'token',
+        'clientVersion' => 'ccc1.0',
         'locale' => 'en',
         'signUrl' => 'https://shop.test/qredit/sign',
         'widgetScriptUrl' => LIVE_WIDGET,
@@ -95,4 +96,24 @@ it('never sends serverUrl, so the loader picks its own gateway', function () {
 
     expect($html)->toContain('src="'.LIVE_WIDGET.'"')
         ->and($html)->not->toContain('serverUrl');
+});
+
+it('passes the client version registered for the store to the widget', function () {
+    $props = widgetManager()->widgetProps('PAY-1', 'en', 'shop-live');
+    $html = view('qredit::partials.widget', $props + [
+        'returnUrls' => ['success' => '/s', 'cancel' => '/c', 'failure' => '/f', 'pending' => '/p'],
+    ])->render();
+
+    expect($props['clientVersion'])->toBe('ccc1.0')
+        ->and($html)->toContain('clientVersion: "ccc1.0"')
+        ->and(widgetManager()->widgetProps('PAY-1', 'en', 'missing')['clientVersion'])->toBe('');
+});
+
+it('keeps the widget open after a failed payment, so the customer can try again', function () {
+    $html = view('qredit::partials.widget', widgetManager()->widgetProps('PAY-1', 'en', 'shop-live') + [
+        'returnUrls' => ['success' => '/s', 'cancel' => '/c', 'failure' => '/f', 'pending' => '/p'],
+    ])->render();
+
+    expect($html)->toContain("emit('qredit:payment-failed', data)")
+        ->and($html)->not->toContain('goTo(returnTo.failure)');
 });

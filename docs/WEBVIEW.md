@@ -2,12 +2,13 @@
 
 The package ships a `/qredit/webview/show` route that renders the BlockBuilders payment widget inside a stripped, full-bleed HTML shell — no host-app chrome — designed for embedding in a native-app `WebView` / `WKWebView`.
 
-After the widget reports an outcome (`onSuccess` / `onCancel` / `onFail` / `onPending`), the WebView navigates to a server-rendered status page at one of:
+After the widget reports an outcome (`onSuccess` / `onCancel` / `onPending`), the WebView navigates to a server-rendered status page at one of:
 
 - `https://<host>/qredit/mobile/success?reference=…&locale=…`
 - `https://<host>/qredit/mobile/cancel?reference=…&locale=…`
-- `https://<host>/qredit/mobile/failure?reference=…&locale=…`
 - `https://<host>/qredit/mobile/pending?reference=…&locale=…`
+
+A declined payment (`onFail`) does not navigate: the widget stays open so the customer can try again.
 
 **No deep links. No custom URL schemes. No URL config from the mobile side.** The mobile app's only job is to watch its WebView URL for the `/qredit/mobile/` prefix and close the WebView natively when it appears.
 
@@ -54,7 +55,7 @@ webView.webViewClient = object : WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url
         if (url.path?.startsWith("/qredit/mobile/") == true) {
-            val status    = url.lastPathSegment       // "success" | "cancel" | "failure" | "pending"
+            val status    = url.lastPathSegment       // "success" | "cancel" | "pending"
             val reference = url.getQueryParameter("reference")
             handleQreditDone(status, reference)
             (view.context as? Activity)?.finish()
